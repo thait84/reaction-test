@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Reaction Time Test</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      background: #1a1a2e;
+      color: #fff;
+      padding: 20px;
+    }
+
+    .container {
+      text-align: center;
+      max-width: 700px;
+      width: 100%;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+      font-size: 2.5rem;
+    }
+
+    .subtitle {
+      color: #888;
+      margin-bottom: 20px;
+    }
+
+    /* Tab Navigation */
+    .tabs {
+      display: flex;
+      gap: 10px;
+      justify-content: center;
+      margin-bottom: 30px;
+      flex-wrap: wrap;
+    }
+
+    .tab-btn {
+      padding: 12px 20px;
+      background: #16213e;
+      border: 2px solid transparent;
+      color: #888;
+      border-radius: 10px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .tab-btn:hover {
+      color: #fff;
+      background: #1f2b4a;
+    }
+
+    .tab-btn.active {
+      border-color: #3498db;
+      color: #3498db;
+      background: #16213e;
+    }
+
+    /* Game Areas */
+    .game-container {
+      display: none;
+    }
+
+    .game-container.active {
+      display: block;
+    }
+
+    .game-area {
+      width: 100%;
+      max-width: 450px;
+      height: 350px;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.1s;
+      user-select: none;
+      margin: 0 auto 30px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .game-area:active {
+      transform: scale(0.98);
+    }
+
+    .game-area.waiting {
+      background: #e74c3c;
+    }
+
+    .game-area.ready {
+      background: #2ecc71;
+    }
+
+    .game-area.result {
+      background: #3498db;
+    }
+
+    .game-area.too-early {
+      background: #e67e22;
+    }
+
+    .game-area.neutral {
+      background: #34495e;
+    }
+
+    .game-text {
+      font-size: 1.4rem;
+      font-weight: 600;
+      padding: 20px;
+      text-align: center;
+    }
+
+    .result-time {
+      font-size: 3.5rem;
+      font-weight: bold;
+    }
+
+    .result-time span {
+      font-size: 1.3rem;
+      opacity: 0.8;
+    }
+
+    /* Target Test */
+    .target {
+      width: 80px;
+      height: 80px;
+      background: #e74c3c;
+      border-radius: 50%;
+      position: absolute;
+      cursor: pointer;
+      display: none;
+      box-shadow: 0 0 20px rgba(231, 76, 60, 0.5);
+      transition: transform 0.1s;
+    }
+
+    .target:hover {
+      transform: scale(1.1);
+    }
+
+    .target::before {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 30px;
+      height: 30px;
+      background: #fff;
+      border-radius: 50%;
+    }
+
+    .target::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 12px;
+      height: 12px;
+      background: #e74c3c;
+      border-radius: 50%;
+    }
+
+    /* Audio Test */
+    .audio-icon {
+      font-size: 5rem;
+      opacity: 0.3;
+    }
+
+    .audio-icon.active {
+      opacity: 1;
+      animation: pulse 0.3s ease-in-out;
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.2); }
+    }
+
+    /* Choice Test */
+    .choice-buttons {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .choice-btn {
+      width: 100px;
+      height: 100px;
+      border-radius: 15px;
+      border: none;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.2s;
+      opacity: 0.3;
+    }
+
+    .choice-btn:hover {
+      transform: scale(1.05);
+    }
+
+    .choice-btn.highlight {
+      opacity: 1;
+      box-shadow: 0 0 30px currentColor;
+    }
+
+    .choice-btn.red { background: #e74c3c; color: #e74c3c; }
+    .choice-btn.green { background: #2ecc71; color: #2ecc71; }
+    .choice-btn.blue { background: #3498db; color: #3498db; }
+    .choice-btn.yellow { background: #f1c40f; color: #f1c40f; }
+
+    .choice-instruction {
+      margin-bottom: 20px;
+      font-size: 1.2rem;
+      min-height: 30px;
+    }
+
+    /* Stats */
+    .stats {
+      display: flex;
+      gap: 20px;
+      justify-content: center;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+
+    .stat {
+      background: #16213e;
+      padding: 15px 25px;
+      border-radius: 10px;
+      min-width: 100px;
+    }
+
+    .stat-value {
+      font-size: 1.6rem;
+      font-weight: bold;
+      color: #3498db;
+    }
+
+    .stat-label {
+      font-size: 0.8rem;
+      color: #888;
+      margin-top: 5px;
+    }
+
+    .history {
+      margin-top: 20px;
+    }
+
+    .history h3 {
+      margin-bottom: 10px;
+      color: #888;
+      font-weight: normal;
+      font-size: 0.9rem;
+    }
+
+    .history-list {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .history-item {
+      background: #16213e;
+      padding: 6px 12px;
+      border-radius: 5px;
+      font-size: 0.85rem;
+    }
+
+    .reset-btn {
+      margin-top: 20px;
+      padding: 10px 25px;
+      background: #16213e;
+      border: 1px solid #3498db;
+      color: #3498db;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.95rem;
+      transition: all 0.2s;
+    }
+
+    .reset-btn:hover {
+      background: #3498db;
+      color: #fff;
+    }
+
+    .instructions {
+      color: #666;
+      font-size: 0.85rem;
+      margin-top: 20px;
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Reaction Time Test</h1>
+    <p class="subtitle">Test your reflexes!</p>
+
+    <div class="tabs">
+      <button class="tab-btn active" data-test="color">Color Change</button>
+      <button class="tab-btn" data-test="target">Target Click</button>
+      <button class="tab-btn" data-test="audio">Audio React</button>
+      <button class="tab-btn" data-test="choice">Choice React</button>
+    </div>
+
+    <!-- Color Change Test -->
+    <div class="game-container active" id="color-test">
+      <div class="game-area waiting" id="colorArea">
+        <div class="game-text" id="colorText">Click to start, then press SPACE when green</div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="color-avg">--</div>
+          <div class="stat-label">Average (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="color-best">--</div>
+          <div class="stat-label">Best (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="color-attempts">0</div>
+          <div class="stat-label">Attempts</div>
+        </div>
+      </div>
+      <div class="history" id="color-history" style="display: none;">
+        <h3>Recent times</h3>
+        <div class="history-list" id="color-history-list"></div>
+      </div>
+      <button class="reset-btn" data-reset="color">Reset Stats</button>
+      <p class="instructions">Click to start, wait for red to turn green, then press SPACE!</p>
+    </div>
+
+    <!-- Target Click Test -->
+    <div class="game-container" id="target-test">
+      <div class="game-area neutral" id="targetArea">
+        <div class="game-text" id="targetText">Click to start</div>
+        <div class="target" id="target"></div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="target-avg">--</div>
+          <div class="stat-label">Average (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="target-best">--</div>
+          <div class="stat-label">Best (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="target-attempts">0</div>
+          <div class="stat-label">Attempts</div>
+        </div>
+      </div>
+      <div class="history" id="target-history" style="display: none;">
+        <h3>Recent times</h3>
+        <div class="history-list" id="target-history-list"></div>
+      </div>
+      <button class="reset-btn" data-reset="target">Reset Stats</button>
+      <p class="instructions">Click the target as soon as it appears!</p>
+    </div>
+
+    <!-- Audio Reaction Test -->
+    <div class="game-container" id="audio-test">
+      <div class="game-area neutral" id="audioArea">
+        <div id="audioContent">
+          <div class="audio-icon" id="audioIcon">🔊</div>
+          <div class="game-text" id="audioText">Click to start, then press SPACE when you hear the beep</div>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="audio-avg">--</div>
+          <div class="stat-label">Average (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="audio-best">--</div>
+          <div class="stat-label">Best (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="audio-attempts">0</div>
+          <div class="stat-label">Attempts</div>
+        </div>
+      </div>
+      <div class="history" id="audio-history" style="display: none;">
+        <h3>Recent times</h3>
+        <div class="history-list" id="audio-history-list"></div>
+      </div>
+      <button class="reset-btn" data-reset="audio">Reset Stats</button>
+      <p class="instructions">Listen for the beep, then press SPACE as fast as you can!</p>
+    </div>
+
+    <!-- Choice Reaction Test -->
+    <div class="game-container" id="choice-test">
+      <div class="game-area neutral" id="choiceArea" style="flex-direction: column; height: auto; padding: 40px;">
+        <div class="choice-instruction" id="choiceInstruction">Click to start</div>
+        <div class="choice-buttons">
+          <button class="choice-btn red" data-color="red"></button>
+          <button class="choice-btn green" data-color="green"></button>
+          <button class="choice-btn blue" data-color="blue"></button>
+          <button class="choice-btn yellow" data-color="yellow"></button>
+        </div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="stat-value" id="choice-avg">--</div>
+          <div class="stat-label">Average (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="choice-best">--</div>
+          <div class="stat-label">Best (ms)</div>
+        </div>
+        <div class="stat">
+          <div class="stat-value" id="choice-attempts">0</div>
+          <div class="stat-label">Attempts</div>
+        </div>
+      </div>
+      <div class="history" id="choice-history" style="display: none;">
+        <h3>Recent times</h3>
+        <div class="history-list" id="choice-history-list"></div>
+      </div>
+      <button class="reset-btn" data-reset="choice">Reset Stats</button>
+      <p class="instructions">Click the highlighted color as fast as you can!</p>
+    </div>
+  </div>
+
+  <script>
+    // ==================== SHARED STATE & UTILITIES ====================
+    const results = {
+      color: [],
+      target: [],
+      audio: [],
+      choice: []
+    };
+
+    let currentTest = 'color';
+
+    // Audio context for beep
+    let audioContext = null;
+
+    function getAudioContext() {
+      if (!audioContext) {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+      }
+      return audioContext;
+    }
+
+    function playBeep(frequency = 800, duration = 150) {
+      const ctx = getAudioContext();
+      const oscillator = ctx.createOscillator();
+      const gainNode = ctx.createGain();
+
+      oscillator.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      oscillator.frequency.value = frequency;
+      oscillator.type = 'sine';
+
+      gainNode.gain.setValueAtTime(0.3, ctx.currentTime);
+      gainNode.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + duration / 1000);
+
+      oscillator.start(ctx.currentTime);
+      oscillator.stop(ctx.currentTime + duration / 1000);
+    }
+
+    function loadResults() {
+      const saved = localStorage.getItem('reactionResults');
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        Object.assign(results, parsed);
+        Object.keys(results).forEach(updateStats);
+      }
+    }
+
+    function saveResults() {
+      localStorage.setItem('reactionResults', JSON.stringify(results));
+    }
+
+    function updateStats(testType) {
+      const data = results[testType];
+      document.getElementById(`${testType}-attempts`).textContent = data.length;
+
+      if (data.length > 0) {
+        const avg = Math.round(data.reduce((a, b) => a + b, 0) / data.length);
+        const best = Math.min(...data);
+        document.getElementById(`${testType}-avg`).textContent = avg;
+        document.getElementById(`${testType}-best`).textContent = best;
+
+        const historySection = document.getElementById(`${testType}-history`);
+        const historyList = document.getElementById(`${testType}-history-list`);
+        historySection.style.display = 'block';
+        historyList.innerHTML = data
+          .slice(-10)
+          .reverse()
+          .map(t => `<div class="history-item">${t}ms</div>`)
+          .join('');
+      } else {
+        document.getElementById(`${testType}-avg`).textContent = '--';
+        document.getElementById(`${testType}-best`).textContent = '--';
+        document.getElementById(`${testType}-history`).style.display = 'none';
+      }
+    }
+
+    function resetStats(testType) {
+      results[testType] = [];
+      saveResults();
+      updateStats(testType);
+    }
+
+    // ==================== TAB NAVIGATION ====================
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const testType = btn.dataset.test;
+        currentTest = testType;
+
+        // Update tab buttons
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+
+        // Show correct game container
+        document.querySelectorAll('.game-container').forEach(c => c.classList.remove('active'));
+        document.getElementById(`${testType}-test`).classList.add('active');
+
+        // Reset any ongoing tests
+        resetAllTests();
+      });
+    });
+
+    // Reset buttons
+    document.querySelectorAll('.reset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        resetStats(btn.dataset.reset);
+        resetAllTests();
+      });
+    });
+
+    function resetAllTests() {
+      // Reset color test
+      clearTimeout(colorTimeoutId);
+      colorState = 'idle';
+      colorArea.className = 'game-area waiting';
+      colorText.textContent = 'Click to start, then press SPACE when green';
+
+      // Reset target test
+      clearTimeout(targetTimeoutId);
+      targetState = 'idle';
+      targetArea.className = 'game-area neutral';
+      targetText.textContent = 'Click to start';
+      targetText.style.display = 'block';
+      target.style.display = 'none';
+
+      // Reset audio test
+      clearTimeout(audioTimeoutId);
+      audioState = 'idle';
+      audioArea.className = 'game-area neutral';
+      audioText.textContent = 'Click to start, then press SPACE when you hear the beep';
+      audioIcon.classList.remove('active');
+
+      // Reset choice test
+      clearTimeout(choiceTimeoutId);
+      choiceState = 'idle';
+      choiceArea.className = 'game-area neutral';
+      choiceInstruction.textContent = 'Click to start';
+      document.querySelectorAll('.choice-btn').forEach(b => b.classList.remove('highlight'));
+    }
+
+    // ==================== COLOR CHANGE TEST ====================
+    const colorArea = document.getElementById('colorArea');
+    const colorText = document.getElementById('colorText');
+    let colorState = 'idle';
+    let colorStartTime = 0;
+    let colorTimeoutId = null;
+
+    colorArea.addEventListener('click', () => {
+      if (colorState === 'idle') {
+        colorState = 'waiting';
+        colorArea.className = 'game-area waiting';
+        colorText.textContent = 'Wait for green...';
+
+        const delay = 2000 + Math.random() * 3000;
+        colorTimeoutId = setTimeout(() => {
+          colorState = 'ready';
+          colorStartTime = performance.now();
+          colorArea.className = 'game-area ready';
+          colorText.textContent = 'Press SPACE!';
+        }, delay);
+      }
+    });
+
+    // Handle spacebar for color test
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' || currentTest !== 'color') return;
+      e.preventDefault();
+
+      if (colorState === 'waiting') {
+        clearTimeout(colorTimeoutId);
+        colorState = 'idle';
+        colorArea.className = 'game-area too-early';
+        colorText.textContent = 'Too early! Click to try again';
+      } else if (colorState === 'ready') {
+        const reactionTime = Math.round(performance.now() - colorStartTime);
+        results.color.push(reactionTime);
+        saveResults();
+        updateStats('color');
+
+        colorState = 'idle';
+        colorArea.className = 'game-area result';
+        colorText.innerHTML = `<div class="result-time">${reactionTime}<span>ms</span></div><div style="margin-top: 10px;">Click to try again</div>`;
+      }
+    });
+
+    // ==================== TARGET CLICK TEST ====================
+    const targetArea = document.getElementById('targetArea');
+    const targetText = document.getElementById('targetText');
+    const target = document.getElementById('target');
+    let targetState = 'idle';
+    let targetStartTime = 0;
+    let targetTimeoutId = null;
+
+    targetArea.addEventListener('click', (e) => {
+      if (e.target === target) return; // Handle target clicks separately
+
+      if (targetState === 'idle') {
+        targetState = 'waiting';
+        targetText.textContent = 'Wait for the target...';
+
+        const delay = 1500 + Math.random() * 3000;
+        targetTimeoutId = setTimeout(() => {
+          targetState = 'ready';
+          targetStartTime = performance.now();
+          targetText.style.display = 'none';
+
+          // Position target randomly
+          const areaRect = targetArea.getBoundingClientRect();
+          const maxX = areaRect.width - 100;
+          const maxY = areaRect.height - 100;
+          const x = 10 + Math.random() * maxX;
+          const y = 10 + Math.random() * maxY;
+
+          target.style.left = x + 'px';
+          target.style.top = y + 'px';
+          target.style.display = 'block';
+        }, delay);
+      } else if (targetState === 'waiting') {
+        clearTimeout(targetTimeoutId);
+        targetState = 'idle';
+        targetText.textContent = 'Too early! Click to try again';
+      }
+    });
+
+    target.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (targetState === 'ready') {
+        const reactionTime = Math.round(performance.now() - targetStartTime);
+        results.target.push(reactionTime);
+        saveResults();
+        updateStats('target');
+
+        targetState = 'idle';
+        target.style.display = 'none';
+        targetText.style.display = 'block';
+        targetText.innerHTML = `<div class="result-time">${reactionTime}<span>ms</span></div><div style="margin-top: 10px;">Click to try again</div>`;
+      }
+    });
+
+    // ==================== AUDIO REACTION TEST ====================
+    const audioArea = document.getElementById('audioArea');
+    const audioText = document.getElementById('audioText');
+    const audioIcon = document.getElementById('audioIcon');
+    let audioState = 'idle';
+    let audioStartTime = 0;
+    let audioTimeoutId = null;
+
+    audioArea.addEventListener('click', () => {
+      if (audioState === 'idle') {
+        // Initialize audio context on user interaction
+        getAudioContext();
+
+        audioState = 'waiting';
+        audioText.textContent = 'Listen for the beep...';
+        audioIcon.classList.remove('active');
+
+        const delay = 2000 + Math.random() * 3000;
+        audioTimeoutId = setTimeout(() => {
+          audioState = 'ready';
+          audioStartTime = performance.now();
+          playBeep();
+          audioIcon.classList.add('active');
+          audioText.textContent = 'Press SPACE!';
+        }, delay);
+      }
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.code !== 'Space' || currentTest !== 'audio') return;
+      e.preventDefault();
+
+      if (audioState === 'waiting') {
+        clearTimeout(audioTimeoutId);
+        audioState = 'idle';
+        audioArea.className = 'game-area too-early';
+        audioText.textContent = 'Too early! Click to try again';
+        audioIcon.classList.remove('active');
+      } else if (audioState === 'ready') {
+        const reactionTime = Math.round(performance.now() - audioStartTime);
+        results.audio.push(reactionTime);
+        saveResults();
+        updateStats('audio');
+
+        audioState = 'idle';
+        audioArea.className = 'game-area result';
+        audioIcon.classList.remove('active');
+        audioText.innerHTML = `<div class="result-time">${reactionTime}<span>ms</span></div><div style="margin-top: 10px;">Click to try again</div>`;
+      }
+    });
+
+    // ==================== CHOICE REACTION TEST ====================
+    const choiceArea = document.getElementById('choiceArea');
+    const choiceInstruction = document.getElementById('choiceInstruction');
+    const choiceButtons = document.querySelectorAll('.choice-btn');
+    const colors = ['red', 'green', 'blue', 'yellow'];
+    const colorNames = { red: 'RED', green: 'GREEN', blue: 'BLUE', yellow: 'YELLOW' };
+    let choiceState = 'idle';
+    let choiceStartTime = 0;
+    let choiceTimeoutId = null;
+    let targetColor = null;
+
+    choiceArea.addEventListener('click', (e) => {
+      if (e.target.classList.contains('choice-btn')) return;
+
+      if (choiceState === 'idle') {
+        choiceState = 'waiting';
+        choiceInstruction.textContent = 'Wait...';
+        choiceButtons.forEach(b => b.classList.remove('highlight'));
+
+        const delay = 1500 + Math.random() * 2500;
+        choiceTimeoutId = setTimeout(() => {
+          choiceState = 'ready';
+          choiceStartTime = performance.now();
+
+          targetColor = colors[Math.floor(Math.random() * colors.length)];
+          choiceInstruction.textContent = `Click ${colorNames[targetColor]}!`;
+
+          document.querySelector(`.choice-btn.${targetColor}`).classList.add('highlight');
+        }, delay);
+      }
+    });
+
+    choiceButtons.forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (choiceState === 'waiting') {
+          clearTimeout(choiceTimeoutId);
+          choiceState = 'idle';
+          choiceInstruction.textContent = 'Too early! Click to try again';
+        } else if (choiceState === 'ready') {
+          const clickedColor = btn.dataset.color;
+
+          if (clickedColor === targetColor) {
+            const reactionTime = Math.round(performance.now() - choiceStartTime);
+            results.choice.push(reactionTime);
+            saveResults();
+            updateStats('choice');
+
+            choiceState = 'idle';
+            choiceButtons.forEach(b => b.classList.remove('highlight'));
+            choiceInstruction.innerHTML = `<div class="result-time">${reactionTime}<span>ms</span></div><div style="margin-top: 10px;">Click to try again</div>`;
+          } else {
+            choiceState = 'idle';
+            choiceButtons.forEach(b => b.classList.remove('highlight'));
+            choiceInstruction.textContent = 'Wrong color! Click to try again';
+          }
+        }
+      });
+    });
+
+    // ==================== INITIALIZE ====================
+    loadResults();
+  </script>
+</body>
+</html>
